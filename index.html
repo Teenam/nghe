@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' blob: data:; connect-src 'self' https://openrouter.ai; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -306,6 +307,31 @@ function tts(text){ // iOS drops speak() issued right after cancel(): only cance
 
 // ---------- live AI (DeepSeek Flash, your own OpenRouter key stored on this phone only)
 const key=()=>store.get('orkey','');
+// Sign in with OpenRouter (OAuth PKCE): each browser gets its own key capped at $5, no pasting.
+// Same flow as voice-studio/src/lib/openrouter-auth.ts (docs: openrouter.ai/docs/guides/overview/auth/oauth).
+const OR_V='or-pkce-verifier',OR_S='or-pkce-state';
+const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const orCb=()=>location.origin+location.pathname;
+async function orSignIn(){
+  const v=b64u(crypto.getRandomValues(new Uint8Array(32))),st=b64u(crypto.getRandomValues(new Uint8Array(32)));
+  sessionStorage.setItem(OR_V,v);sessionStorage.setItem(OR_S,st);
+  const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  location.assign('https://openrouter.ai/auth?'+new URLSearchParams({callback_url:orCb(),code_challenge:b64u(h),code_challenge_method:'S256',key_label:'Nghe · '+location.host,limit:'5',expiration:'never',state:st}));
+}
+async function orFinish(){
+  const p=new URLSearchParams(location.search),code=p.get('code');if(!code)return;
+  const v=sessionStorage.getItem(OR_V),st=sessionStorage.getItem(OR_S);
+  sessionStorage.removeItem(OR_V);sessionStorage.removeItem(OR_S);
+  history.replaceState(null,'',orCb()+location.hash); // the code must not stay in the address bar
+  try{
+    if(!v)throw new Error('đăng nhập bắt đầu ở cửa sổ khác. Thử lại từ đây.');
+    if(st&&p.get('state')!==st)throw new Error('phản hồi không khớp yêu cầu. Thử lại.');
+    const r=await fetch('https://openrouter.ai/api/v1/auth/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,code_verifier:v,code_challenge_method:'S256'})});
+    if(!r.ok)throw new Error('OpenRouter '+r.status);
+    const k=(await r.json()).key;if(!k)throw new Error('OpenRouter không gửi khóa.');
+    store.set('orkey',k);toast('Đã đăng nhập OpenRouter · giới hạn $5',3000);
+  }catch(e){toast('Lỗi đăng nhập: '+e.message,5000)}
+}
 async function ai(messages,model=FLASH,max=350){
   if(!key()) throw new Error('nokey');
   const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+key(),'Content-Type':'application/json','X-Title':'Nghe'},
@@ -593,11 +619,12 @@ function openSettings(){
   const k=key();
   $('#set').innerHTML=`<h1>Cài đặt</h1>
     <div class="sh">AI trực tiếp</div><div class="grp">
+      <div class="row"><button class="lk" id="kSign">${k?'Đăng nhập lại với OpenRouter':'Đăng nhập với OpenRouter'}</button></div>
       <div class="row"><input id="orkey" type="password" autocomplete="off" placeholder="Khóa OpenRouter (sk-or-v1-…)" value="${esc(k)}" aria-label="Khóa OpenRouter"></div>
       <div class="row"><button class="lk" id="kSave">Lưu khóa</button></div>
       <div class="row"><button class="lk" id="kTest">Thử khóa</button></div>
       ${k?'<div class="row"><button class="lk danger" id="kDel">Xóa khóa</button></div>':''}</div>
-    <div class="foot">Dùng cho ví dụ và phần hỏi thêm. Khóa chỉ lưu trên điện thoại này. Nên đặt giới hạn chi tiêu trên openrouter.ai.</div>
+    <div class="foot">Dùng cho ví dụ và phần hỏi thêm. Đăng nhập tạo một khóa riêng cho trình duyệt này, giới hạn $5. Nếu dán khóa, hãy đặt giới hạn chi tiêu cho khóa đó trên openrouter.ai. Khóa chỉ lưu trên máy này.</div>
     <div class="sh">Bộ thẻ</div><div class="grp">
       <div class="row"><span class="rt">Tổng số thẻ</span><span style="color:var(--l2)">${deck.length}</span></div>
       <div class="row"><span class="rt">Từ Anki / từ Nghe</span><span style="color:var(--l2)">${deck.filter(c=>c.src==='anki').length} / ${deck.filter(c=>c.src==='nghe').length}</span></div>
@@ -610,6 +637,7 @@ function openSettings(){
       <div class="row"><button class="lk" id="dDiag">Kiểm tra hoạt động</button></div>
       <div class="row"><button class="lk" id="sReload">Tải lại ứng dụng</button></div></div>
     <div class="foot">Kanji dễ nhầm: Yencken &amp; Baldwin, CC BY 3.0. Phụ đề do máy (Whisper) chép lại, có thể sai.</div>`;
+  $('#kSign').onclick=orSignIn;
   $('#kSave').onclick=()=>{store.set('orkey',$('#orkey').value.trim());toast('Đã lưu khóa');openSettings()};
   $('#kTest').onclick=async()=>{store.set('orkey',$('#orkey').value.trim());toast('Đang thử…',0);try{const r=await ai([{role:'user',content:'Trả lời đúng một từ: はい'}],FLASH,10);toast('Khóa dùng được: '+r)}catch(e){toast(e.message==='nokey'?'Chưa có khóa':'Lỗi: '+e.message,4000)}};
   $('#kDel')&&($('#kDel').onclick=()=>{store.set('orkey','');openSettings()});
@@ -763,6 +791,7 @@ window.onYouTubeIframeAPIReady=()=>{
         if(e.data===3&&!secs[cur]?.querySelector('.th.gone')) secs[cur]?.classList.add('loading');
       }}});
 };
+orFinish();
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;clips=[...d.clips];render();place();const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s)});
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

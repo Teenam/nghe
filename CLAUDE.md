@@ -1,9 +1,9 @@
-# Nghe (repo kiku-poc)
+# Nghe
 
 A personal iPhone PWA: a vertical feed of short native Japanese YouTube clips (HikakinTV,
 はじめしゃちょー, QuizKnock, わた旅) split into meaning-sized chunks with Vietnamese translations,
 word glosses, kanji tracking and an FSRS review deck that can take in an Anki .apkg.
-Live at https://teenam.github.io/kiku-poc/ (GitHub Pages from `main`). Research and decisions live
+Live at https://teenam.github.io/nghe/ (GitHub Pages from `main`). Research and decisions live
 in the Obsidian vault note "Japanese immersion feed app"
 (`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Main/Knowledge/wiki/`).
 
@@ -38,6 +38,11 @@ tập / Cài đặt); clip actions sit in the player bar above it; display optio
 line details in one sheet at a time. Chunks are plain rectangles with alternating shades (the user's
 choice: no rounding on chunks). Skills used: `apple-design`, `mobile-native` (Emil Kowalski, MIT).
 
+**Before any UI change**, read the two vault notes in
+`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Main/Knowledge/wiki/`:
+`AI-generated UI tells.md` and `iOS interface design.md`. Check the result against the tells table
+before calling it done. The bar is the Claude desktop app: nothing that looks generated.
+
 ## Rules
 - The page is public: no API key or personal data in anything served. Live AI in the app uses a
   key the user pastes on the phone (localStorage only).
@@ -47,3 +52,12 @@ choice: no rounding on chunks). Skills used: `apple-design`, `mobile-native` (Em
   clip (iOS needs a tap per player for sound).
 - Bump the cache name in `sw.js` on each release.
 - Commit to `main` and push; Pages redeploys in about a minute.
+- **After each release, update the vault** (it is a git repo; obsidian-git syncs it):
+  - the note `Knowledge/wiki/Japanese immersion feed app.md`: a dated section with what changed,
+    the commit, and what was and was not tested;
+  - `Knowledge/wiki/log.md`: append one line, `## [YYYY-MM-DD] update | Japanese immersion feed app: …`;
+  - `SUGGESTIONS.md`: tick answered boxes with a one-line decision; add every unanswered offer as
+    an unchecked box under "Learning Japanese with a scroll feed" (or its current group);
+  - then run the vault's `.opencode/skills/vault-lint/scripts/lint.sh`. The vault's own rules are
+    its `AGENTS.md`.
+- Never play sound on the Mac while testing (`?mute=1`, muted elements, files not speakers).

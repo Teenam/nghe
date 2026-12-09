@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # Nghe
 
 A personal iPhone PWA: a vertical feed of short native Japanese YouTube clips (HikakinTV,

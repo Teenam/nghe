@@ -7,7 +7,7 @@ A personal iPhone PWA: a vertical feed of short native Japanese YouTube clips (H
 word glosses, kanji tracking and an FSRS review deck that can take in an Anki .apkg.
 Live at https://teenam.github.io/nghe/ (GitHub Pages from `main`). Research and decisions live
 in the Obsidian vault note "Japanese immersion feed app"
-(`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Main/Knowledge/wiki/`).
+(`~/Vault/Knowledge/wiki/`).
 
 ## Files
 - `index.html`: the whole app. Plain HTML/CSS/JS, no build step, no framework.
@@ -41,7 +41,7 @@ line details in one sheet at a time. Chunks are plain rectangles with alternatin
 choice: no rounding on chunks). Skills used: `apple-design`, `mobile-native` (Emil Kowalski, MIT).
 
 **Before any UI change**, read the two vault notes in
-`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Main/Knowledge/wiki/`:
+`~/Vault/Knowledge/wiki/`:
 `AI-generated UI tells.md` and `iOS interface design.md`. Check the result against the tells table
 before calling it done. The bar is the Claude desktop app: nothing that looks generated.
 
